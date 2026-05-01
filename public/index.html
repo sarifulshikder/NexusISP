@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="en" x-data="nexusApp()" x-init="init()" :class="{'dark': true}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusISP — ISP Management System</title>
+<script defer src="https://unpkg.com/alpinejs@3.13.5/dist/cdn.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0a0c12;
+  --surface: #10131d;
+  --surface2: #161a27;
+  --border: #1e2436;
+  --accent: #00e5ff;
+  --accent2: #7c3aed;
+  --accent3: #f59e0b;
+  --success: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --font: 'Syne', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+/* ── LOGIN ── */
+.login-wrap{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse 120% 80% at 50% -20%,rgba(0,229,255,.12) 0%,transparent 60%),
+             radial-gradient(ellipse 80% 60% at 80% 100%,rgba(124,58,237,.1) 0%,transparent 60%),
+             var(--bg);
+}
+.login-card{
+  width:420px;background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;padding:48px 40px;
+  box-shadow:0 0 80px rgba(0,229,255,.06),0 40px 80px rgba(0,0,0,.5);
+}
+.login-logo{
+  font-size:28px;font-weight:800;letter-spacing:-1px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:8px;
+}
+.login-sub{color:var(--muted);font-size:14px;margin-bottom:36px}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.field input{
+  width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;color:var(--text);font-family:var(--mono);font-size:14px;outline:none;
+  transition:border .2s;
+}
+.field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,255,.1)}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border:none;
+  border-radius:10px;font-family:var(--font);font-weight:700;font-size:14px;
+  cursor:pointer;transition:all .2s;text-decoration:none;
+}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#0099b3);color:#000;width:100%;justify-content:center;font-size:15px;padding:14px}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,229,255,.3)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:rgba(239,68,68,.15);color:var(--danger);border:1px solid rgba(239,68,68,.3)}
+.btn-danger:hover{background:var(--danger);color:#fff}
+.btn-success{background:rgba(16,185,129,.15);color:var(--success);border:1px solid rgba(16,185,129,.3)}
+.btn-success:hover{background:var(--success);color:#fff}
+.btn-sm{padding:7px 14px;font-size:13px;border-radius:8px}
+.btn-xs{padding:5px 10px;font-size:12px;border-radius:6px}
+.btn-icon{padding:8px;border-radius:8px;aspect-ratio:1}
+
+/* ── LAYOUT ── */
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:240px;min-width:240px;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;transition:width .3s;
+}
+.sidebar.collapsed{width:64px;min-width:64px}
+.sidebar-logo{
+  padding:20px 18px;display:flex;align-items:center;gap:10px;
+  border-bottom:1px solid var(--border);
+}
+.logo-text{
+  font-size:18px;font-weight:800;letter-spacing:-0.5px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  white-space:nowrap;overflow:hidden;
+}
+.logo-icon{
+  width:36px;height:36px;min-width:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;color:#000;font-weight:900;
+}
+.nav{flex:1;overflow-y:auto;padding:12px 8px}
+.nav-group{margin-bottom:20px}
+.nav-label{
+  font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1.5px;
+  text-transform:uppercase;padding:4px 10px;white-space:nowrap;overflow:hidden;
+}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;
+  cursor:pointer;transition:all .15s;margin-bottom:2px;white-space:nowrap;
+  font-size:14px;font-weight:600;color:var(--muted);
+}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:rgba(0,229,255,.1);color:var(--accent);border-left:2px solid var(--accent)}
+.nav-icon{width:20px;text-align:center;font-size:15px;flex-shrink:0}
+.nav-badge{
+  margin-left:auto;background:var(--accent2);color:#fff;
+  font-size:10px;padding:2px 7px;border-radius:20px;font-weight:700;
+}
+.sidebar-footer{padding:12px 8px;border-top:1px solid var(--border)}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{
+  height:60px;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0;
+}
+.topbar-title{font-size:18px;font-weight:700;flex:1}
+.content{flex:1;overflow-y:auto;padding:24px}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.card-title{font-size:15px;font-weight:700}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:24px}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:20px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s;
+}
+.stat-card:hover{transform:translateY(-2px);border-color:var(--accent)}
+.stat-card::before{
+  content:'';position:absolute;top:0;right:0;width:80px;height:80px;
+  border-radius:0 14px 0 100%;opacity:.15;
+}
+.stat-card.cyan::before{background:var(--accent)}
+.stat-card.purple::before{background:var(--accent2)}
+.stat-card.amber::before{background:var(--accent3)}
+.stat-card.green::before{background:var(--success)}
+.stat-card.red::before{background:var(--danger)}
+.stat-icon{font-size:20px;margin-bottom:12px}
+.stat-card.cyan .stat-icon{color:var(--accent)}
+.stat-card.purple .stat-icon{color:var(--accent2)}
+.stat-card.amber .stat-icon{color:var(--accent3)}
+.stat-card.green .stat-icon{color:var(--success)}
+.stat-card.red .stat-icon{color:var(--danger)}
+.stat-value{font-size:26px;font-weight:800;font-family:var(--mono);letter-spacing:-1px}
+.stat-label{font-size:12px;color:var(--muted);margin-top:4px;font-weight:600}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;color:var(--muted);
+   text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--border);
+   background:var(--surface2);white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid rgba(30,36,54,.7);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+.mono{font-family:var(--mono);font-size:12px}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.badge-active,.badge-paid,.badge-success{background:rgba(16,185,129,.15);color:var(--success);border:1px solid rgba(16,185,129,.3)}
+.badge-suspended,.badge-unpaid,.badge-danger{background:rgba(239,68,68,.15);color:var(--danger);border:1px solid rgba(239,68,68,.3)}
+.badge-expired,.badge-cancelled{background:rgba(100,116,139,.15);color:var(--muted);border:1px solid rgba(100,116,139,.3)}
+.badge-pending,.badge-partial,.badge-warning{background:rgba(245,158,11,.15);color:var(--warning);border:1px solid rgba(245,158,11,.3)}
+.badge-info,.badge-open{background:rgba(0,229,255,.1);color:var(--accent);border:1px solid rgba(0,229,255,.2)}
+.badge-critical{background:rgba(239,68,68,.2);color:#ff6b6b;border:1px solid rgba(239,68,68,.4)}
+.badge-high{background:rgba(245,158,11,.2);color:var(--warning)}
+.badge-medium{background:rgba(0,229,255,.1);color:var(--accent)}
+.badge-low{background:rgba(16,185,129,.1);color:var(--success)}
+
+/* ── MODAL ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);
+  z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.modal{
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  width:100%;max-width:580px;max-height:90vh;display:flex;flex-direction:column;
+  box-shadow:0 40px 80px rgba(0,0,0,.6);
+}
+.modal-lg{max-width:800px}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.modal-title{font-size:16px;font-weight:700}
+.modal-body{padding:24px;overflow-y:auto;flex:1}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;flex-shrink:0}
+
+/* ── FORM ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-full{grid-column:1/-1}
+.input,.select,.textarea{
+  width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  padding:9px 12px;color:var(--text);font-family:var(--font);font-size:13px;outline:none;
+  transition:border .2s;
+}
+.input:focus,.select:focus,.textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,229,255,.1)}
+.select{cursor:pointer}
+.select option{background:var(--surface2)}
+.textarea{resize:vertical;min-height:80px}
+.form-label{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.form-group{display:flex;flex-direction:column;gap:0}
+
+/* ── SEARCH ── */
+.search-box{
+  display:flex;align-items:center;gap:8px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:10px;padding:8px 14px;
+  transition:border .2s;
+}
+.search-box:focus-within{border-color:var(--accent)}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-family:var(--font);font-size:14px;flex:1}
+.search-box i{color:var(--muted);font-size:14px}
+
+/* ── PAGINATION ── */
+.pagination{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:20px}
+.page-btn{width:34px;height:34px;border:1px solid var(--border);background:var(--surface2);
+           border-radius:8px;color:var(--text);cursor:pointer;display:flex;align-items:center;
+           justify-content:center;font-size:13px;transition:all .15s;font-family:var(--font)}
+.page-btn:hover{border-color:var(--accent);color:var(--accent)}
+.page-btn.active{background:var(--accent);color:#000;border-color:var(--accent);font-weight:700}
+.page-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── MISC ── */
+.divider{height:1px;background:var(--border);margin:20px 0}
+.flex{display:flex}.items-center{align-items:center}.gap-2{gap:8px}.gap-3{gap:12px}
+.gap-4{gap:16px}.ml-auto{margin-left:auto}.text-sm{font-size:13px}.text-xs{font-size:11px}
+.font-bold{font-weight:700}.text-muted{color:var(--muted)}.text-success{color:var(--success)}
+.text-danger{color:var(--danger)}.text-accent{color:var(--accent)}.text-warning{color:var(--warning)}
+.mb-4{margin-bottom:16px}.mb-2{margin-bottom:8px}.mt-4{margin-top:16px}
+.w-full{width:100%}.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.tabs{display:flex;gap:4px;background:var(--surface2);border-radius:10px;padding:4px;margin-bottom:20px}
+.tab{padding:7px 16px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;color:var(--muted)}
+.tab.active{background:var(--surface);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.tab:hover:not(.active){color:var(--text)}
+.toast-wrap{position:fixed;top:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 18px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);animation:slideIn .3s ease;min-width:260px;
+}
+.toast.success{border-color:var(--success)}
+.toast.error{border-color:var(--danger)}
+.toast.info{border-color:var(--accent)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.loading{display:flex;align-items:center;justify-content:center;padding:60px;color:var(--muted)}
+.spin{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:60px;color:var(--muted)}
+.avatar{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent2),var(--accent));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11px;background:var(--surface2);border:1px solid var(--border);color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast-wrap" x-show="toasts.length > 0">
+  <template x-for="t in toasts" :key="t.id">
+    <div class="toast" :class="t.type">
+      <i :class="t.type==='success'?'fa-solid fa-check-circle text-success':t.type==='error'?'fa-solid fa-circle-xmark text-danger':'fa-solid fa-circle-info text-accent'"></i>
+      <span x-text="t.msg"></span>
+    </div>
+  </template>
+</div>
+
+<!-- LOGIN -->
+<div class="login-wrap" x-show="!token" x-cloak>
+  <div class="login-card">
+    <div class="login-logo">⚡ NexusISP</div>
+    <div class="login-sub">ISP Management System — Secure Login</div>
+    <div class="field">
+      <label>Username</label>
+      <input type="text" x-model="loginForm.username" placeholder="admin" @keydown.enter="doLogin">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" x-model="loginForm.password" placeholder="••••••••" @keydown.enter="doLogin">
+    </div>
+    <button class="btn btn-primary" @click="doLogin" :disabled="loginLoading">
+      <i class="fa-solid fa-bolt" x-show="!loginLoading"></i>
+      <i class="fa-solid fa-spinner spin" x-show="loginLoading"></i>
+      <span x-text="loginLoading?'Authenticating...':'Login to NexusISP'"></span>
+    </button>
+    <p class="text-xs text-muted" style="margin-top:16px;text-align:center">Default: admin / admin123</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app" x-show="token" x-cloak>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" :class="{collapsed: sidebarCollapsed}">
+    <div class="sidebar-logo">
+      <div class="logo-icon">N</div>
+      <span class="logo-text" x-show="!sidebarCollapsed">NexusISP</span>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">
+        <div class="nav-label" x-show="!sidebarCollapsed">Main</div>
+        <template x-for="item in navItems.main" :key="item.id">
+          <div class="nav-item" :class="{active: page===item.id}" @click="goto(item.id)">
+            <span class="nav-icon"><i :class="item.icon"></i></span>
+            <span x-show="!sidebarCollapsed" x-text="item.label"></span>
+            <span class="nav-badge" x-show="!sidebarCollapsed && item.badge" x-text="item.badge"></span>
+          </div>
+        </template>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label" x-show="!sidebarCollapsed">Billing</div>
+        <template x-for="item in navItems.billing" :key="item.id">
+          <div class="nav-item" :class="{active: page===item.id}" @click="goto(item.id)">
+            <span class="nav-icon"><i :class="item.icon"></i></span>
+            <span x-show="!sidebarCollapsed" x-text="item.label"></span>
+          </div>
+        </template>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label" x-show="!sidebarCollapsed">Network</div>
+        <template x-for="item in navItems.network" :key="item.id">
+          <div class="nav-item" :class="{active: page===item.id}" @click="goto(item.id)">
+            <span class="nav-icon"><i :class="item.icon"></i></span>
+            <span x-show="!sidebarCollapsed" x-text="item.label"></span>
+          </div>
+        </template>
+      </div>
+      <div class="nav-group" x-show="user?.role==='superadmin'||user?.role==='admin'">
+        <div class="nav-label" x-show="!sidebarCollapsed">Admin</div>
+        <template x-for="item in navItems.admin" :key="item.id">
+          <div class="nav-item" :class="{active: page===item.id}" @click="goto(item.id)">
+            <span class="nav-icon"><i :class="item.icon"></i></span>
+            <span x-show="!sidebarCollapsed" x-text="item.label"></span>
+          </div>
+        </template>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" @click="logout()">
+        <span class="nav-icon"><i class="fa-solid fa-right-from-bracket text-danger"></i></span>
+        <span x-show="!sidebarCollapsed" class="text-danger">Logout</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <button class="btn btn-secondary btn-icon" @click="sidebarCollapsed=!sidebarCollapsed">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+      <span class="topbar-title" x-text="pageTitle"></span>
+      <div class="flex items-center gap-3" style="margin-left:auto">
+        <div class="chip"><i class="fa-solid fa-circle text-success" style="font-size:7px"></i> Online</div>
+        <div class="flex items-center gap-2">
+          <div class="avatar" x-text="user?.full_name?.charAt(0)||'?'"></div>
+          <div x-show="true">
+            <div class="text-sm font-bold" x-text="user?.full_name||'Admin'"></div>
+            <div class="text-xs text-muted" x-text="user?.role||''"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- ── DASHBOARD ── -->
+      <div x-show="page==='dashboard'">
+        <div class="stats-grid">
+          <div class="stat-card cyan">
+            <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+            <div class="stat-value" x-text="fmt(dash.stats?.total_customers||0)"></div>
+            <div class="stat-label">Total Customers</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon"><i class="fa-solid fa-wifi"></i></div>
+            <div class="stat-value" x-text="fmt(dash.stats?.active_customers||0)"></div>
+            <div class="stat-label">Active</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon"><i class="fa-solid fa-ban"></i></div>
+            <div class="stat-value" x-text="fmt(dash.stats?.suspended_customers||0)"></div>
+            <div class="stat-label">Suspended</div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-icon"><i class="fa-solid fa-clock"></i></div>
+            <div class="stat-value" x-text="fmt(dash.stats?.expiring_soon||0)"></div>
+            <div class="stat-label">Expiring Soon</div>
+          </div>
+          <div class="stat-card cyan">
+            <div class="stat-icon"><i class="fa-solid fa-bangladeshi-taka-sign"></i></div>
+            <div class="stat-value" x-text="'৳'+fmt(Math.round(dash.stats?.today_revenue||0))"></div>
+            <div class="stat-label">Today's Revenue</div>
+          </div>
+          <div class="stat-card purple">
+            <div class="stat-icon"><i class="fa-solid fa-chart-line"></i></div>
+            <div class="stat-value" x-text="'৳'+fmt(Math.round(dash.stats?.month_revenue||0))"></div>
+            <div class="stat-label">Month Revenue</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+            <div class="stat-value" x-text="'৳'+fmt(Math.round(dash.stats?.total_due||0))"></div>
+            <div class="stat-label">Total Due</div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-icon"><i class="fa-solid fa-headset"></i></div>
+            <div class="stat-value" x-text="fmt(dash.stats?.open_tickets||0)"></div>
+            <div class="stat-label">Open Tickets</div>
+          </div>
+        </div>
+        <div class="grid-2" style="gap:20px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Revenue (Monthly)</span></div>
+            <canvas id="revenueChart" height="200"></canvas>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Recent Payments</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Customer</th><th>Amount</th><th>Method</th><th>Date</th></tr></thead>
+                <tbody>
+                  <template x-for="p in (dash.recent_payments||[])" :key="p.id">
+                    <tr>
+                      <td><div class="font-bold text-sm" x-text="p.full_name"></div><div class="mono text-muted" x-text="p.customer_id"></div></td>
+                      <td class="text-success font-bold" x-text="'৳'+fmt(p.amount)"></td>
+                      <td><span class="chip" x-text="p.payment_method"></span></td>
+                      <td class="mono text-muted text-xs" x-text="p.created_at?.slice(0,10)"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── CUSTOMERS ── -->
+      <div x-show="page==='customers'">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="search-box" style="flex:1;max-width:380px">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" x-model="cus.search" @input.debounce.400ms="cus.page=1;loadCustomers()" placeholder="Search name, ID, phone...">
+          </div>
+          <select class="select" style="width:140px" x-model="cus.status" @change="cus.page=1;loadCustomers()">
+            <option value="">All Status</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+            <option value="expired">Expired</option>
+            <option value="pending">Pending</option>
+          </select>
+          <select class="select" style="width:140px" x-model="cus.zone" @change="cus.page=1;loadCustomers()">
+            <option value="">All Zones</option>
+            <template x-for="z in zones" :key="z.id"><option :value="z.id" x-text="z.name"></option></template>
+          </select>
+          <button class="btn btn-primary" @click="openModal('addCustomer')"><i class="fa-solid fa-plus"></i> Add Customer</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap" x-show="!cus.loading">
+            <table>
+              <thead><tr><th>Customer</th><th>Contact</th><th>Zone</th><th>Package</th><th>Status</th><th>Expiry</th><th>Balance</th><th>Actions</th></tr></thead>
+              <tbody>
+                <template x-for="c in cus.list" :key="c.id">
+                  <tr>
+                    <td>
+                      <div class="flex items-center gap-2">
+                        <div class="avatar" x-text="c.full_name?.charAt(0)"></div>
+                        <div>
+                          <div class="font-bold text-sm" x-text="c.full_name"></div>
+                          <div class="mono text-xs text-muted" x-text="c.customer_id"></div>
+                        </div>
+                      </div>
+                    </td>
+                    <td><div class="text-sm" x-text="c.phone"></div><div class="text-xs text-muted mono" x-text="c.username"></div></td>
+                    <td class="text-sm" x-text="c.zone_name||'—'"></td>
+                    <td>
+                      <div class="text-sm" x-text="c.package_name||'—'"></div>
+                      <div class="text-xs text-muted" x-text="c.download_speed?(c.download_speed+'↓ '+c.upload_speed+'↑ Mbps'):''"></div>
+                    </td>
+                    <td><span class="badge" :class="'badge-'+c.status" x-text="c.status"></span></td>
+                    <td class="mono text-xs" :class="isExpiringSoon(c.expiry_date)?'text-warning':''" x-text="c.expiry_date||'—'"></td>
+                    <td :class="c.balance<0?'text-danger':'text-success'" class="mono font-bold" x-text="'৳'+fmt(c.balance||0)"></td>
+                    <td>
+                      <div class="flex gap-1">
+                        <button class="btn btn-secondary btn-xs" @click="viewCustomer(c.id)" title="View"><i class="fa-solid fa-eye"></i></button>
+                        <button class="btn btn-secondary btn-xs" @click="editCustomer(c)" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                        <button class="btn btn-danger btn-xs" @click="deleteCustomer(c.id)" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <div class="empty" x-show="cus.list.length===0">No customers found</div>
+          </div>
+          <div class="loading" x-show="cus.loading"><i class="fa-solid fa-spinner spin fa-2x"></i></div>
+          <div class="pagination" x-show="cus.pages>1">
+            <button class="page-btn" @click="cus.page--;loadCustomers()" :disabled="cus.page<=1"><i class="fa-solid fa-chevron-left"></i></button>
+            <template x-for="p in pageNums(cus.pages)" :key="p">
+              <button class="page-btn" :class="{active:cus.page===p}" @click="cus.page=p;loadCustomers()" x-text="p"></button>
+            </template>
+            <button class="page-btn" @click="cus.page++;loadCustomers()" :disabled="cus.page>=cus.pages"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PACKAGES ── -->
+      <div x-show="page==='packages'">
+        <div class="flex items-center gap-3 mb-4 ml-auto" style="justify-content:flex-end">
+          <button class="btn btn-primary" @click="openModal('addPackage')"><i class="fa-solid fa-plus"></i> Add Package</button>
+        </div>
+        <div class="grid-3">
+          <template x-for="p in packages" :key="p.id">
+            <div class="card" style="position:relative">
+              <div class="flex items-center justify-between mb-4">
+                <span class="badge" :class="p.is_active?'badge-active':'badge-suspended'" x-text="p.is_active?'Active':'Inactive'"></span>
+                <div class="flex gap-1">
+                  <button class="btn btn-secondary btn-xs" @click="editPackage(p)"><i class="fa-solid fa-pen"></i></button>
+                  <button class="btn btn-danger btn-xs" @click="deletePackage(p.id)"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </div>
+              <div style="font-size:22px;font-weight:800;margin-bottom:6px" x-text="p.name"></div>
+              <div style="font-size:28px;font-weight:800;color:var(--accent);font-family:var(--mono)" x-text="'৳'+fmt(p.price)"></div>
+              <div class="text-xs text-muted mb-4" x-text="'per '+p.package_type"></div>
+              <div class="divider"></div>
+              <div class="flex items-center gap-2 mb-2">
+                <i class="fa-solid fa-arrow-down text-success" style="width:16px"></i>
+                <span class="text-sm" x-text="p.download_speed+' '+p.speed_unit+' Download'"></span>
+              </div>
+              <div class="flex items-center gap-2 mb-2">
+                <i class="fa-solid fa-arrow-up text-accent" style="width:16px"></i>
+                <span class="text-sm" x-text="p.upload_speed+' '+p.speed_unit+' Upload'"></span>
+              </div>
+              <div class="flex items-center gap-2 mb-2">
+                <i class="fa-solid fa-database text-muted" style="width:16px"></i>
+                <span class="text-sm" x-text="p.data_limit?p.data_limit+' '+p.data_unit+' Data':'Unlimited Data'"></span>
+              </div>
+              <div class="flex items-center gap-2 mb-4">
+                <i class="fa-solid fa-calendar text-muted" style="width:16px"></i>
+                <span class="text-sm" x-text="p.validity_days+' days validity'"></span>
+              </div>
+              <div class="chip" x-text="fmt(p.customer_count)+' customers'"></div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- ── INVOICES ── -->
+      <div x-show="page==='invoices'">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="search-box" style="flex:1;max-width:320px">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" x-model="inv.search" @input.debounce.400ms="inv.page=1;loadInvoices()" placeholder="Invoice no or customer...">
+          </div>
+          <select class="select" style="width:140px" x-model="inv.status" @change="inv.page=1;loadInvoices()">
+            <option value="">All</option>
+            <option value="unpaid">Unpaid</option>
+            <option value="paid">Paid</option>
+            <option value="partial">Partial</option>
+          </select>
+          <button class="btn btn-primary ml-auto" @click="openModal('addInvoice')"><i class="fa-solid fa-plus"></i> New Invoice</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Paid</th><th>Due</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+              <tbody>
+                <template x-for="i in inv.list" :key="i.id">
+                  <tr>
+                    <td class="mono font-bold text-accent" x-text="i.invoice_no"></td>
+                    <td><div class="font-bold text-sm" x-text="i.full_name"></div><div class="mono text-xs text-muted" x-text="i.cus_id"></div></td>
+                    <td class="mono font-bold" x-text="'৳'+fmt(i.total)"></td>
+                    <td class="mono text-success" x-text="'৳'+fmt(i.paid_amount)"></td>
+                    <td class="mono text-danger font-bold" x-text="'৳'+fmt(i.due_amount)"></td>
+                    <td><span class="badge" :class="'badge-'+i.status" x-text="i.status"></span></td>
+                    <td class="mono text-xs text-muted" x-text="i.created_at?.slice(0,10)"></td>
+                    <td>
+                      <div class="flex gap-1">
+                        <button class="btn btn-success btn-xs" @click="collectPayment(i)" x-show="i.status!=='paid'" title="Collect"><i class="fa-solid fa-money-bill"></i></button>
+                        <button class="btn btn-secondary btn-xs" title="Print"><i class="fa-solid fa-print"></i></button>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <div class="empty" x-show="inv.list.length===0">No invoices found</div>
+          </div>
+          <div class="pagination" x-show="inv.pages>1">
+            <button class="page-btn" @click="inv.page--;loadInvoices()" :disabled="inv.page<=1"><i class="fa-solid fa-chevron-left"></i></button>
+            <template x-for="p in pageNums(inv.pages)" :key="p">
+              <button class="page-btn" :class="{active:inv.page===p}" @click="inv.page=p;loadInvoices()" x-text="p"></button>
+            </template>
+            <button class="page-btn" @click="inv.page++;loadInvoices()" :disabled="inv.page>=inv.pages"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PAYMENTS ── -->
+      <div x-show="page==='payments'">
+        <div class="flex items-center gap-3 mb-4">
+          <input type="date" class="input" style="width:160px" x-model="pay.from" @change="loadPayments()">
+          <input type="date" class="input" style="width:160px" x-model="pay.to" @change="loadPayments()">
+          <span class="chip">Total: <strong class="text-success" x-text="'৳'+fmt(pay.total)"></strong></span>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Payment#</th><th>Customer</th><th>Amount</th><th>Method</th><th>Received By</th><th>Date</th></tr></thead>
+              <tbody>
+                <template x-for="p in pay.list" :key="p.id">
+                  <tr>
+                    <td class="mono font-bold text-accent" x-text="p.payment_no"></td>
+                    <td><div class="font-bold text-sm" x-text="p.full_name"></div><div class="mono text-xs text-muted" x-text="p.cus_id"></div></td>
+                    <td class="mono font-bold text-success" x-text="'৳'+fmt(p.amount)"></td>
+                    <td><span class="chip" x-text="p.payment_method"></span></td>
+                    <td class="text-sm" x-text="p.received_by_name||'—'"></td>
+                    <td class="mono text-xs text-muted" x-text="p.created_at?.slice(0,16)"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <div class="empty" x-show="pay.list.length===0">No payments found</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── EXPENSES ── -->
+      <div x-show="page==='expenses'">
+        <div class="flex items-center gap-3 mb-4">
+          <button class="btn btn-primary ml-auto" @click="openModal('addExpense')"><i class="fa-solid fa-plus"></i> Add Expense</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Category</th><th>Title</th><th>Amount</th><th>Vendor</th><th>Method</th><th>Date</th><th>By</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="e in exp.list" :key="e.id">
+                  <tr>
+                    <td><span class="chip" x-text="e.category"></span></td>
+                    <td class="font-bold text-sm" x-text="e.title"></td>
+                    <td class="mono font-bold text-danger" x-text="'৳'+fmt(e.amount)"></td>
+                    <td class="text-sm text-muted" x-text="e.vendor||'—'"></td>
+                    <td class="text-sm" x-text="e.payment_method"></td>
+                    <td class="mono text-xs text-muted" x-text="e.expense_date"></td>
+                    <td class="text-xs text-muted" x-text="e.created_by_name||'—'"></td>
+                    <td><button class="btn btn-danger btn-xs" @click="deleteExpense(e.id)"><i class="fa-solid fa-trash"></i></button></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <div class="empty" x-show="exp.list.length===0">No expenses found</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TICKETS ── -->
+      <div x-show="page==='tickets'">
+        <div class="flex items-center gap-3 mb-4">
+          <select class="select" style="width:140px" x-model="tkt.status" @change="loadTickets()">
+            <option value="">All Status</option>
+            <option value="open">Open</option>
+            <option value="in_progress">In Progress</option>
+            <option value="resolved">Resolved</option>
+            <option value="closed">Closed</option>
+          </select>
+          <select class="select" style="width:140px" x-model="tkt.priority" @change="loadTickets()">
+            <option value="">All Priority</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <button class="btn btn-primary ml-auto" @click="openModal('addTicket')"><i class="fa-solid fa-plus"></i> New Ticket</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Ticket#</th><th>Customer</th><th>Subject</th><th>Category</th><th>Priority</th><th>Status</th><th>Assigned</th><th>Date</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="t in tkt.list" :key="t.id">
+                  <tr>
+                    <td class="mono font-bold text-accent" x-text="t.ticket_no"></td>
+                    <td><div class="text-sm font-bold" x-text="t.full_name||'—'"></div><div class="mono text-xs text-muted" x-text="t.phone||''"></div></td>
+                    <td class="text-sm" x-text="t.subject"></td>
+                    <td><span class="chip" x-text="t.category"></span></td>
+                    <td><span class="badge" :class="'badge-'+t.priority" x-text="t.priority"></span></td>
+                    <td><span class="badge" :class="t.status==='open'?'badge-info':t.status==='resolved'?'badge-active':'badge-warning'" x-text="t.status"></span></td>
+                    <td class="text-xs text-muted" x-text="t.assigned_to_name||'Unassigned'"></td>
+                    <td class="mono text-xs text-muted" x-text="t.created_at?.slice(0,10)"></td>
+                    <td><button class="btn btn-secondary btn-xs" @click="viewTicket(t.id)"><i class="fa-solid fa-eye"></i></button></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <div class="empty" x-show="tkt.list.length===0">No tickets found</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ZONES ── -->
+      <div x-show="page==='zones'">
+        <div class="flex mb-4" style="justify-content:flex-end">
+          <button class="btn btn-primary" @click="openModal('addZone')"><i class="fa-solid fa-plus"></i> Add Zone</button>
+        </div>
+        <div class="grid-3">
+          <template x-for="z in zones" :key="z.id">
+            <div class="card">
+              <div class="flex items-center justify-between mb-3">
+                <span class="badge" :class="z.is_active?'badge-active':'badge-suspended'" x-text="z.is_active?'Active':'Inactive'"></span>
+                <button class="btn btn-secondary btn-xs" @click="editZone(z)"><i class="fa-solid fa-pen"></i></button>
+              </div>
+              <div style="font-size:20px;font-weight:800;margin-bottom:6px" x-text="z.name"></div>
+              <div class="text-sm text-muted mb-4" x-text="z.description||'No description'"></div>
+              <div class="chip"><i class="fa-solid fa-users"></i> <span x-text="fmt(z.customer_count)+' customers'"></span></div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- ── NAS ── -->
+      <div x-show="page==='nas'">
+        <div class="flex mb-4" style="justify-content:flex-end">
+          <button class="btn btn-primary" @click="openModal('addNas')"><i class="fa-solid fa-plus"></i> Add NAS</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>IP Address</th><th>Type</th><th>Port</th><th>Zone</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="n in nas" :key="n.id">
+                  <tr>
+                    <td class="font-bold" x-text="n.name"></td>
+                    <td class="mono text-accent" x-text="n.ip_address"></td>
+                    <td><span class="chip" x-text="n.type"></span></td>
+                    <td class="mono text-sm" x-text="n.port"></td>
+                    <td class="text-sm" x-text="n.zone_name||'—'"></td>
+                    <td><span class="badge" :class="n.is_active?'badge-active':'badge-suspended'" x-text="n.is_active?'Active':'Inactive'"></span></td>
+                    <td><button class="btn btn-secondary btn-xs" @click="editNas(n)"><i class="fa-solid fa-pen"></i></button></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── DEVICES ── -->
+      <div x-show="page==='devices'">
+        <div class="flex mb-4" style="justify-content:flex-end">
+          <button class="btn btn-primary" @click="openModal('addDevice')"><i class="fa-solid fa-plus"></i> Add Device</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Type</th><th>Brand/Model</th><th>IP</th><th>Zone</th><th>Status</th><th>Warranty</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="d in devices" :key="d.id">
+                  <tr>
+                    <td class="font-bold" x-text="d.name"></td>
+                    <td><span class="chip" x-text="d.device_type||'—'"></span></td>
+                    <td class="text-sm" x-text="[d.brand,d.model].filter(Boolean).join(' ')||'—'"></td>
+                    <td class="mono text-accent text-sm" x-text="d.ip_address||'—'"></td>
+                    <td class="text-sm" x-text="d.zone_name||'—'"></td>
+                    <td><span class="badge" :class="d.status==='active'?'badge-active':d.status==='faulty'?'badge-danger':'badge-warning'" x-text="d.status"></span></td>
+                    <td class="mono text-xs text-muted" x-text="d.warranty_expiry||'—'"></td>
+                    <td>
+                      <div class="flex gap-1">
+                        <button class="btn btn-secondary btn-xs" @click="editDevice(d)"><i class="fa-solid fa-pen"></i></button>
+                        <button class="btn btn-danger btn-xs" @click="deleteDevice(d.id)"><i class="fa-solid fa-trash"></i></button>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── REPORTS ── -->
+      <div x-show="page==='reports'">
+        <div class="tabs">
+          <div class="tab" :class="{active:rep.tab==='revenue'}" @click="rep.tab='revenue';loadReports()">Revenue</div>
+          <div class="tab" :class="{active:rep.tab==='customers'}" @click="rep.tab='customers';loadReports()">Customers</div>
+          <div class="tab" :class="{active:rep.tab==='expiring'}" @click="rep.tab='expiring';loadReports()">Expiring</div>
+        </div>
+        <div x-show="rep.tab==='revenue'">
+          <div class="flex items-center gap-3 mb-4">
+            <input type="date" class="input" style="width:160px" x-model="rep.from" @change="loadReports()">
+            <span class="text-muted">to</span>
+            <input type="date" class="input" style="width:160px" x-model="rep.to" @change="loadReports()">
+            <span class="chip">Total: <strong class="text-success" x-text="'৳'+fmt(Math.round(rep.data?.total||0))"></strong></span>
+          </div>
+          <div class="grid-2" style="gap:16px">
+            <div class="card">
+              <div class="card-title mb-4">Daily Revenue</div>
+              <canvas id="dailyRevenueChart" height="220"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-title mb-4">By Payment Method</div>
+              <canvas id="methodChart" height="220"></canvas>
+            </div>
+          </div>
+        </div>
+        <div x-show="rep.tab==='customers'">
+          <div class="grid-3" style="gap:16px">
+            <div class="card">
+              <div class="card-title mb-4">By Status</div>
+              <canvas id="statusChart" height="200"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-title mb-4">By Package</div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Package</th><th>Customers</th></tr></thead>
+                  <tbody>
+                    <template x-for="r in (rep.data?.by_package||[])" :key="r.name">
+                      <tr><td x-text="r.name"></td><td class="mono font-bold" x-text="fmt(r.count)"></td></tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title mb-4">By Zone</div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Zone</th><th>Customers</th></tr></thead>
+                  <tbody>
+                    <template x-for="r in (rep.data?.by_zone||[])" :key="r.name">
+                      <tr><td x-text="r.name"></td><td class="mono font-bold" x-text="fmt(r.count)"></td></tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div x-show="rep.tab==='expiring'">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="text-sm text-muted">Expiring within</span>
+            <select class="select" style="width:120px" x-model="rep.days" @change="loadReports()">
+              <option value="3">3 days</option>
+              <option value="7">7 days</option>
+              <option value="15">15 days</option>
+              <option value="30">30 days</option>
+            </select>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Customer</th><th>Phone</th><th>Package</th><th>Price</th><th>Expiry</th></tr></thead>
+                <tbody>
+                  <template x-for="c in (rep.data||[])" :key="c.id">
+                    <tr>
+                      <td><div class="font-bold text-sm" x-text="c.full_name"></div><div class="mono text-xs text-muted" x-text="c.customer_id"></div></td>
+                      <td class="text-sm" x-text="c.phone"></td>
+                      <td class="text-sm" x-text="c.package_name||'—'"></td>
+                      <td class="mono font-bold text-success" x-text="'৳'+fmt(c.price||0)"></td>
+                      <td class="mono text-warning font-bold" x-text="c.expiry_date"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="empty" x-show="!rep.data?.length">No expiring customers</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STAFF ── -->
+      <div x-show="page==='staff'">
+        <div class="flex mb-4" style="justify-content:flex-end">
+          <button class="btn btn-primary" @click="openModal('addUser')"><i class="fa-solid fa-plus"></i> Add Staff</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Email</th><th>Status</th><th>Last Login</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="u in staff" :key="u.id">
+                  <tr>
+                    <td><div class="flex items-center gap-2"><div class="avatar" x-text="u.full_name?.charAt(0)"></div><span class="font-bold text-sm" x-text="u.full_name"></span></div></td>
+                    <td class="mono text-sm" x-text="u.username"></td>
+                    <td><span class="chip" x-text="u.role"></span></td>
+                    <td class="text-sm text-muted" x-text="u.email||'—'"></td>
+                    <td><span class="badge" :class="u.is_active?'badge-active':'badge-suspended'" x-text="u.is_active?'Active':'Inactive'"></span></td>
+                    <td class="mono text-xs text-muted" x-text="u.last_login?.slice(0,16)||'Never'"></td>
+                    <td><button class="btn btn-secondary btn-xs" @click="editUser(u)"><i class="fa-solid fa-pen"></i></button></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── SETTINGS ── -->
+      <div x-show="page==='settings'">
+        <div class="grid-2" style="gap:20px">
+          <div class="card">
+            <div class="card-title mb-4">Company Info</div>
+            <div class="form-group mb-3"><label class="form-label">Company Name</label><input class="input" x-model="settings.company_name"></div>
+            <div class="form-group mb-3"><label class="form-label">Phone</label><input class="input" x-model="settings.company_phone"></div>
+            <div class="form-group mb-3"><label class="form-label">Email</label><input class="input" x-model="settings.company_email"></div>
+            <div class="form-group mb-3"><label class="form-label">Address</label><textarea class="textarea" x-model="settings.company_address"></textarea></div>
+            <button class="btn btn-primary" @click="saveSettings()"><i class="fa-solid fa-save"></i> Save</button>
+          </div>
+          <div class="card">
+            <div class="card-title mb-4">Billing Settings</div>
+            <div class="form-group mb-3"><label class="form-label">Currency Symbol</label><input class="input" x-model="settings.currency_symbol"></div>
+            <div class="form-group mb-3"><label class="form-label">Invoice Prefix</label><input class="input" x-model="settings.invoice_prefix"></div>
+            <div class="form-group mb-3"><label class="form-label">Tax Rate (%)</label><input class="input" type="number" x-model="settings.tax_rate"></div>
+            <div class="form-group mb-3"><label class="form-label">Grace Period (days)</label><input class="input" type="number" x-model="settings.grace_period"></div>
+            <div class="form-group mb-3"><label class="form-label">Late Fee (৳)</label><input class="input" type="number" x-model="settings.late_fee"></div>
+            <button class="btn btn-primary" @click="saveSettings()"><i class="fa-solid fa-save"></i> Save</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </main>
+</div>
+
+<!-- ══ MODALS ══ -->
+<!-- Add Customer -->
+<div class="modal-overlay" x-show="modal==='addCustomer'||modal==='editCustomer'" @click.self="modal=''">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" x-text="modal==='editCustomer'?'Edit Customer':'Add New Customer'"></span>
+      <button class="btn btn-secondary btn-icon" @click="modal=''"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Full Name *</label><input class="input" x-model="form.full_name" placeholder="Customer full name"></div>
+        <div class="form-group"><label class="form-label">Username *</label><input class="input" x-model="form.username" placeholder="pppoe/login username"></div>
+        <div class="form-group"><label class="form-label">Password</label><input class="input" type="password" x-model="form.password" placeholder="Leave blank to keep"></div>
+        <div class="form-group"><label class="form-label">Phone *</label><input class="input" x-model="form.phone" placeholder="+880..."></div>
+        <div class="form-group"><label class="form-label">Alt Phone</label><input class="input" x-model="form.alt_phone"></div>
+        <div class="form-group"><label class="form-label">Email</label><input class="input" x-model="form.email"></div>
+        <div class="form-group"><label class="form-label">National ID</label><input class="input" x-model="form.national_id"></div>
+        <div class="form-group"><label class="form-label">Zone</label>
+          <select class="select" x-model="form.zone_id">
+            <option value="">Select Zone</option>
+            <template x-for="z in zones" :key="z.id"><option :value="z.id" x-text="z.name"></option></template>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Package</label>
+          <select class="select" x-model="form.package_id">
+            <option value="">Select Package</option>
+            <template x-for="p in packages" :key="p.id"><option :value="p.id" x-text="p.name+' (৳'+p.price+')'"></option></template>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">NAS Server</label>
+          <select class="select" x-model="form.nas_id">
+            <option value="">Select NAS</option>
+            <template x-for="n in nas" :key="n.id"><option :value="n.id" x-text="n.name+' ('+n.ip_address+')'"></option></template>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Connection Type</label>
+          <select class="select" x-model="form.connection_type">
+            <option value="pppoe">PPPoE</option><option value="hotspot">Hotspot</option>
+            <option value="static">Static IP</option><option value="dhcp">DHCP</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">IP Address</label><input class="input" x-model="form.ip_address" placeholder="192.168.1.100"></div>
+        <div class="form-group"><label class="form-label">MAC Address</label><input class="input" x-model="form.mac_address" placeholder="AA:BB:CC:DD:EE:FF"></div>
+        <div class="form-group"><label class="form-label">Status</label>
+          <select class="select" x-model="form.status">
+            <option value="active">Active</option><option value="suspended">Suspended</option>
+            <option value="pending">Pending</option><option value="expired">Expired</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Expiry Date</label><input class="input" type="date" x-model="form.expiry_date"></div>
+        <div class="form-group form-full"><label class="form-label">Address</label><textarea class="textarea" x-model="form.address" placeholder="Full address"></textarea></div>
+        <div class="form-group form-full"><label class="form-label">Notes</label><textarea class="textarea" x-model="form.notes"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" @click="modal=''">Cancel</button>
+      <button class="btn btn-primary" @click="saveCustomer()"><i class="fa-solid fa-save"></i> Save Customer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Package -->
+<div class="modal-overlay" x-show="modal==='addPackage'||modal==='editPackage'" @click.self="modal=''">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" x-text="modal==='editPackage'?'Edit Package':'Add Package'"></span><button class="btn btn-secondary btn-icon" @click="modal=''"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <div class="form-group mb-3"><label class="form-label">Package Name *</label><input class="input" x-model="form.name" placeholder="e.g. Starter 10Mbps"></div>
+      <div class="form-group mb-3"><label class="form-label">Description</label><input class="input" x-model="form.description"></div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Download Speed *</label><input class="input" type="number" x-model="form.download_speed"></div>
+        <div class="form-group"><label class="form-label">Upload Speed *</label><input class="input" type="number" x-model="form.upload_speed"></div>
+        <div class="form-group"><label class="form-label">Speed Unit</label>
+          <select class="select" x-model="form.speed_unit"><option value="Mbps">Mbps</option><option value="Kbps">Kbps</option><option value="Gbps">Gbps</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Data Limit (0=Unlimited)</label><input class="input" type="number" x-model="form.data_limit"></div>
+        <div class="form-group"><label class="form-label">Price (৳) *</label><input class="input" type="number" x-model="form.price"></div>
+        <div class="form-group"><label class="form-label">Validity (days)</label><input class="input" type="number" x-model="form.validity_days"></div>
+        <div class="form-group"><label class="form-label">Package Type</label>
+          <select class="select" x-model="form.package_type">
+            <option value="monthly">Monthly</option><option value="quarterly">Quarterly</option>
+            <option value="yearly">Yearly</option><option value="unlimited">Unlimited</option>
+            <option value="daily">Daily</option><option value="weekly">Weekly</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Status</label>
+          <select class="select" x-model="form.is_active"><option :value="1">Active</option><option :value="0">Inactive</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" @click="modal=''">Cancel</button>
+      <button class="btn btn-primary" @click="savePackage()"><i class="fa-solid fa-save"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Invoice -->
+<div class="modal-overlay" x-show="modal==='addInvoice'" @click.self="modal=''">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">New Invoice</span><button class="btn btn-secondary btn-icon" @click="modal=''"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <div class="form-group mb-3"><label class="form-label">Customer</label>
+        <select class="select" x-model="form.customer_id">
+          <option value="">Select Customer</option>
+          <template x-for="c in cus.list" :key="c.id"><option :value="c.id" x-text="c.full_name+' ('+c.customer_id+')'"></option></template>
+        </select>
+      </div>
+      <div class="form-group mb-3"><label class="form-label">Package</label>
+        <select class="select" x-model="form.package_id" @change="autoFillAmount()">
+          <option value="">Select Package</option>
+          <template x-for="p in packages" :key="p.id"><option :value="p.id" :data-price="p.price" x-text="p.name+' — ৳'+p.price"></option></template>
+        </select>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Amount (৳)</label><input class="input" type="number" x-model="form.amount"></div>
+        <div class="form-group"><label class="form-label">Discount (৳)</label><input class="input" type="number" x-model="form.discount" value="0"></div>
+        <div class="form-group"><label class="form-label">Billing Month</label><input class="input" type="month" x-model="form.billing_month"></div>
+        <div class="form-group"><label class="form-label">Due Date</label><input class="input" type="date" x-model="form.due_date"></div>
+      </div>
+      <div class="form-group mt-3"><label class="form-label">Notes</label><textarea class="textarea" x-model="form.notes"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" @click="modal=''">Cancel</button>
+      <button class="btn btn-primary" @click="saveInvoice()"><i class="fa-solid fa-save"></i> Create Invoice</button>
+    </div>
+  </div>
+</div>
+
+<!-- Collect Payment -->
+<div class="modal-overlay" x-show="modal==='collectPayment'" @click.self="modal=''">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Collect Payment</span><button class="btn btn-secondary btn-icon" @click="modal=''"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <div class="card" style="background:var(--surface2);margin-bottom:16px">
+        <div class="text-sm text-muted">Invoice: <strong class="text-accent" x-text="form.invoice_no"></strong></div>
+        <div class="text-sm text-muted">Total: <strong x-text="'৳'+fmt(form.total||0)"></strong> | Due: <strong class="text-danger" x-text="'৳'+fmt(form.due_amount||0)"></strong></div>
+      </div>
+      <div class="form-group mb-3"><label class="form-label">Amount *</label><input class="input" type="number" x-model="form.amount" :placeholder="form.due_amount"></div>
+      <div class="form-group mb-3"><label class="form-label">Payment Method</label>
+        <select class="select" x-model="form.payment_method">
+          <option value="cash">Cash</option><option value="bkash">bKash</option>
+          <option value="nagad">Nagad</option><option value="rocket">Rocket</option>
+          <option value="bank">Bank Transfer</option><option value="card">Card</option>
+        </select>
+      </div>
+      <div class="form-group mb-3"><label class="form-label">Transaction ID</label><input class="input" x-model="form.transaction_id" placeholder="Optional"></div>
+      <div class="form-group"><label class="form-label">Notes</label><textarea class="textarea" x-model="form.notes"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" @click="modal=''">Cancel</button>
+      <button class="btn btn-success" @click="savePayment()"><i class="fa-solid fa-money-bill-wave"></i> Confirm Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Expense -->
+<div class="modal-overlay" x-show="modal==='addExpense'" @click.self="modal=''">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Add Expense</span><button class="btn btn-secondary btn-icon" @click="modal=''"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <div class="form-group mb-3"><label class="form-label">Category</label>
+        <select class="select" x-model="form.category">
+          <option value="Office">Office</option><option value="Maintenance">Maintenance</option>
+          <option value="Salary">Salary</option><option value="Internet">Internet Cost</option>
+          <option value="Equipment">Equipment</option><option value="Transport">Transport</option>
+          <option value="Utility">Utility</option><option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group mb-3"><label class="form-label">Title *</label><input class="input" x-model="form.title"></div>
+      <div class="form-group mb-3"><label class="form-label">Amount (৳) *</label><input class="input" type="number" x-model="form.amount"></div>
+      <div class="form-group mb-3"><label class="form-label">Vendor</label><input class="input" x-model="form.vendor"></div>
+      <div class="form-group mb-3"><label class="form-label">Date</label><input class="input" type="date" x-model="form.expense_date"></div>
+      <div class="form-group mb-3"><label class="form-label">Payment Method</label>
+        <select class="select" x-model="form.payment_method">
+          <option value="cash">Cash</option><option value="bank">Bank</option><option value="bkash">bKash</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Description</label><textarea class="textarea" x-model="form.description"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" @click="modal=''">Cancel</button>
+      <button class="btn btn-primary" @click="saveExpense()"><i class="fa-solid fa-save"></i> Save Expense</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Ticket -->
+<div class="modal-overlay" x-show="modal==='addTicket'" @click.self="modal=''">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">New Support Ticket</span><button class="btn btn-secondary btn-icon" @click="modal=''"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <div class="form-group mb-3"><label class="form-label">Customer</label>
+        <select class="select" x-model="form.customer_id">
+          <option value="">Select Customer</option>
+          <template x-for="c in cus.list" :key="c.id"><option :value="c.id" x-text="c.full_name"></option></template>
+        </select>
+      </div>
+      <div class="form-group mb-3"><label class="form-label">Subject *</label><input class="input" x-model="form.subject"></div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Category</label>
+          <select class="select" x-model="form.category">
+            <option value="technical">Technical</option><option value="billing">Billing</option>
+            <option value="complaint">Complaint</option><option value="installation">Installation</option>
+            <option value="general">General</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Priority</label>
+          <select class="select" x-model="form.priority">
+            <option value="low">Low</option><option value="medium">Medium</option>
+            <option value="high">High</option><option value="critical">Critical</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group mt-3"><label class="form-label">Description</label><textarea class="textarea" x-model="form.description" style="min-height:100px"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" @click="modal=''">Cancel</button>
+      <button class="btn btn-primary" @click="saveTicket()"><i class="fa-solid fa-save"></i> Create Ticket</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Zone -->
+<div class="modal-overlay" x-show="modal==='addZone'||modal==='editZone'" @click.self="modal=''">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" x-text="modal==='editZone'?'Edit Zone':'Add Zone'"></span><button class="btn btn-secondary btn-icon" @click="modal=''"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <div class="form-group mb-3"><label class="form-label">Zone Name *</label><input class="input" x-model="form.name"></div>
+      <div class="form-group mb-3"><label class="form-label">Description</label><textarea class="textarea" x-model="form.description"></textarea></div>
+      <div class="form-group" x-show="modal==='editZone'"><label class="form-label">Status</label>
+        <select class="select" x-model="form.is_active"><option :value="1">Active</option><option :value="0">Inactive</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" @click="modal=''">Cancel</button>
+      <button class="btn btn-primary" @click="saveZone()"><i class="fa-solid fa-save"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add NAS -->
+<div class="modal-overlay" x-show="modal==='addNas'||modal==='editNas'" @click.self="modal=''">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" x-text="modal==='editNas'?'Edit NAS':'Add NAS'"></span><button class="btn btn-secondary btn-icon" @click="modal=''"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Name *</label><input class="input" x-model="form.name"></div>
+        <div class="form-group"><label class="form-label">IP Address *</label><input class="input" x-model="form.ip_address" placeholder="192.168.1.1"></div>
+        <div class="form-group"><label class="form-label">Shared Secret *</label><input class="input" type="password" x-model="form.secret"></div>
+        <div class="form-group"><label class="form-label">Type</label>
+          <select class="select" x-model="form.type"><option value="mikrotik">MikroTik</option><option value="cisco">Cisco</option><option value="juniper">Juniper</option><option value="other">Other</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">RADIUS Port</label><input class="input" type="number" x-model="form.port" placeholder="1812"></div>
+        <div class="form-group"><label class="form-label">Zone</label>
+          <select class="select" x-model="form.zone_id"><option value="">Select Zone</option>
+            <template x-for="z in zones" :key="z.id"><option :value="z.id" x-text="z.name"></option></template>
+          </select>
+        </div>
+      </div>
+      <div class="form-group mt-3"><label class="form-label">Description</label><textarea class="textarea" x-model="form.description"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" @click="modal=''">Cancel</button>
+      <button class="btn btn-primary" @click="saveNas()"><i class="fa-solid fa-save"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Device -->
+<div class="modal-overlay" x-show="modal==='addDevice'||modal==='editDevice'" @click.self="modal=''">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" x-text="modal==='editDevice'?'Edit Device':'Add Device'"></span><button class="btn btn-secondary btn-icon" @click="modal=''"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Device Name *</label><input class="input" x-model="form.name"></div>
+        <div class="form-group"><label class="form-label">Device Type</label>
+          <select class="select" x-model="form.device_type">
+            <option value="router">Router</option><option value="switch">Switch</option>
+            <option value="olt">OLT</option><option value="ont">ONT/ONU</option>
+            <option value="access_point">Access Point</option><option value="server">Server</option><option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Brand</label><input class="input" x-model="form.brand" placeholder="MikroTik, Cisco..."></div>
+        <div class="form-group"><label class="form-label">Model</label><input class="input" x-model="form.model"></div>
+        <div class="form-group"><label class="form-label">IP Address</label><input class="input" x-model="form.ip_address"></div>
+        <div class="form-group"><label class="form-label">MAC Address</label><input class="input" x-model="form.mac_address"></div>
+        <div class="form-group"><label class="form-label">Zone</label>
+          <select class="select" x-model="form.zone_id"><option value="">Select Zone</option>
+            <template x-for="z in zones" :key="z.id"><option :value="z.id" x-text="z.name"></option></template>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Status</label>
+          <select class="select" x-model="form.status">
+            <option value="active">Active</option><option value="inactive">Inactive</option>
+            <option value="maintenance">Maintenance</option><option value="faulty">Faulty</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Purchase Date</label><input class="input" type="date" x-model="form.purchase_date"></div>
+        <div class="form-group"><label class="form-label">Warranty Expiry</label><input class="input" type="date" x-model="form.warranty_expiry"></div>
+      </div>
+      <div class="form-group mt-3"><label class="form-label">Location</label><input class="input" x-model="form.location"></div>
+      <div class="form-group mt-3"><label class="form-label">Notes</label><textarea class="textarea" x-model="form.notes"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" @click="modal=''">Cancel</button>
+      <button class="btn btn-primary" @click="saveDevice()"><i class="fa-solid fa-save"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add User -->
+<div class="modal-overlay" x-show="modal==='addUser'||modal==='editUser'" @click.self="modal=''">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" x-text="modal==='editUser'?'Edit Staff':'Add Staff'"></span><button class="btn btn-secondary btn-icon" @click="modal=''"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Full Name *</label><input class="input" x-model="form.full_name"></div>
+        <div class="form-group"><label class="form-label">Username *</label><input class="input" x-model="form.username" :disabled="modal==='editUser'"></div>
+        <div class="form-group"><label class="form-label">Password</label><input class="input" type="password" x-model="form.password" :placeholder="modal==='editUser'?'Leave blank to keep':''"></div>
+        <div class="form-group"><label class="form-label">Role</label>
+          <select class="select" x-model="form.role">
+            <option value="admin">Admin</option><option value="staff">Staff</option>
+            <option value="accountant">Accountant</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Email</label><input class="input" x-model="form.email"></div>
+        <div class="form-group"><label class="form-label">Phone</label><input class="input" x-model="form.phone"></div>
+        <div class="form-group" x-show="modal==='editUser'"><label class="form-label">Status</label>
+          <select class="select" x-model="form.is_active"><option :value="1">Active</option><option :value="0">Inactive</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" @click="modal=''">Cancel</button>
+      <button class="btn btn-primary" @click="saveUser()"><i class="fa-solid fa-save"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+let revenueChart, dailyChart, methodChart, statusChart;
+
+function nexusApp() {
+  return {
+    token: localStorage.getItem('nxToken') || '',
+    user: null,
+    page: 'dashboard',
+    modal: '',
+    form: {},
+    sidebarCollapsed: false,
+    loginLoading: false,
+    loginForm: { username: '', password: '' },
+    toasts: [],
+
+    dash: { stats: {}, monthly_revenue: [], recent_payments: [] },
+    cus: { list: [], search: '', status: '', zone: '', page: 1, pages: 1, loading: false },
+    inv: { list: [], search: '', status: '', page: 1, pages: 1 },
+    pay: { list: [], from: '', to: '', total: 0 },
+    exp: { list: [] },
+    tkt: { list: [], status: '', priority: '' },
+    rep: { tab: 'revenue', from: '', to: '', days: 7, data: null },
+
+    packages: [], zones: [], nas: [], devices: [], staff: [], settings: {},
+
+    navItems: {
+      main: [
+        { id: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-chart-pie' },
+        { id: 'customers', label: 'Customers', icon: 'fa-solid fa-users' },
+        { id: 'tickets', label: 'Support', icon: 'fa-solid fa-headset' },
+      ],
+      billing: [
+        { id: 'invoices', label: 'Invoices', icon: 'fa-solid fa-file-invoice' },
+        { id: 'payments', label: 'Payments', icon: 'fa-solid fa-money-bill-wave' },
+        { id: 'expenses', label: 'Expenses', icon: 'fa-solid fa-receipt' },
+        { id: 'packages', label: 'Packages', icon: 'fa-solid fa-box' },
+      ],
+      network: [
+        { id: 'zones', label: 'Zones', icon: 'fa-solid fa-map-location-dot' },
+        { id: 'nas', label: 'NAS Servers', icon: 'fa-solid fa-server' },
+        { id: 'devices', label: 'Devices', icon: 'fa-solid fa-network-wired' },
+        { id: 'reports', label: 'Reports', icon: 'fa-solid fa-chart-bar' },
+      ],
+      admin: [
+        { id: 'staff', label: 'Staff', icon: 'fa-solid fa-user-tie' },
+        { id: 'settings', label: 'Settings', icon: 'fa-solid fa-gear' },
+      ]
+    },
+
+    get pageTitle() {
+      const all = [...this.navItems.main, ...this.navItems.billing, ...this.navItems.network, ...this.navItems.admin];
+      return all.find(i => i.id === this.page)?.label || 'Dashboard';
+    },
+
+    async init() {
+      if (this.token) {
+        await this.loadUser();
+        await this.loadCommon();
+        await this.goto('dashboard');
+      }
+    },
+
+    async api(method, path, body) {
+      const opts = { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + this.token } };
+      if (body) opts.body = JSON.stringify(body);
+      const r = await fetch(API + path, opts);
+      if (r.status === 401) { this.logout(); return null; }
+      return r.json();
+    },
+
+    toast(msg, type='success') {
+      const id = Date.now();
+      this.toasts.push({ id, msg, type });
+      setTimeout(() => this.toasts = this.toasts.filter(t => t.id !== id), 3500);
+    },
+
+    async doLogin() {
+      this.loginLoading = true;
+      const r = await fetch(API + '/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(this.loginForm)
+      }).then(r => r.json()).catch(() => null);
+      this.loginLoading = false;
+      if (r?.token) {
+        this.token = r.token;
+        this.user = r.user;
+        localStorage.setItem('nxToken', r.token);
+        await this.loadCommon();
+        await this.goto('dashboard');
+      } else {
+        this.toast(r?.error || 'Login failed', 'error');
+      }
+    },
+
+    logout() {
+      this.token = '';
+      localStorage.removeItem('nxToken');
+      this.user = null;
+    },
+
+    async loadUser() {
+      this.user = await this.api('GET', '/auth/me');
+    },
+
+    async loadCommon() {
+      const [z, p, n, d, s] = await Promise.all([
+        this.api('GET', '/zones'),
+        this.api('GET', '/packages'),
+        this.api('GET', '/nas'),
+        this.api('GET', '/devices'),
+        this.api('GET', '/settings'),
+      ]);
+      this.zones = z || [];
+      this.packages = p || [];
+      this.nas = n || [];
+      this.devices = d || [];
+      this.settings = s || {};
+    },
+
+    async goto(p) {
+      this.page = p;
+      if (p === 'dashboard') await this.loadDashboard();
+      else if (p === 'customers') { this.cus.page=1; await this.loadCustomers(); }
+      else if (p === 'invoices') { this.inv.page=1; await this.loadInvoices(); }
+      else if (p === 'payments') await this.loadPayments();
+      else if (p === 'expenses') await this.loadExpenses();
+      else if (p === 'tickets') await this.loadTickets();
+      else if (p === 'staff') await this.loadStaff();
+      else if (p === 'settings') await this.loadSettings();
+      else if (p === 'reports') { this.initReportDates(); await this.loadReports(); }
+      else if (p === 'zones' || p === 'nas' || p === 'devices') await this.loadCommon();
+    },
+
+    async loadDashboard() {
+      const d = await this.api('GET', '/dashboard');
+      this.dash = d;
+      this.$nextTick(() => this.drawRevenueChart(d.monthly_revenue || []));
+    },
+
+    drawRevenueChart(data) {
+      const ctx = document.getElementById('revenueChart');
+      if (!ctx) return;
+      if (revenueChart) revenueChart.destroy();
+      revenueChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: data.map(d => d.month),
+          datasets: [{ label: 'Revenue (৳)', data: data.map(d => d.revenue),
+            backgroundColor: 'rgba(0,229,255,.2)', borderColor: '#00e5ff', borderWidth: 2, borderRadius: 6 }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } },
+          scales: { x: { grid: { color: '#1e2436' }, ticks: { color: '#64748b' } },
+                    y: { grid: { color: '#1e2436' }, ticks: { color: '#64748b' } } } }
+      });
+    },
+
+    async loadCustomers() {
+      this.cus.loading = true;
+      const r = await this.api('GET', `/customers?search=${this.cus.search}&status=${this.cus.status}&zone=${this.cus.zone}&page=${this.cus.page}&limit=15`);
+      this.cus.list = r?.customers || [];
+      this.cus.pages = r?.pages || 1;
+      this.cus.loading = false;
+    },
+
+    async loadInvoices() {
+      const r = await this.api('GET', `/invoices?search=${this.inv.search}&status=${this.inv.status}&page=${this.inv.page}`);
+      this.inv.list = r?.invoices || [];
+      this.inv.pages = r?.pages || 1;
+    },
+
+    async loadPayments() {
+      const r = await this.api('GET', `/payments?from=${this.pay.from}&to=${this.pay.to}`);
+      this.pay.list = r?.payments || [];
+      this.pay.total = (r?.payments||[]).reduce((s,p) => s+p.amount, 0);
+    },
+
+    async loadExpenses() {
+      const r = await this.api('GET', '/expenses');
+      this.exp.list = r?.expenses || [];
+    },
+
+    async loadTickets() {
+      const r = await this.api('GET', `/tickets?status=${this.tkt.status}&priority=${this.tkt.priority}`);
+      this.tkt.list = r?.tickets || [];
+    },
+
+    async loadStaff() {
+      this.staff = await this.api('GET', '/users') || [];
+    },
+
+    async loadSettings() {
+      this.settings = await this.api('GET', '/settings') || {};
+    },
+
+    initReportDates() {
+      const now = new Date();
+      this.rep.to = now.toISOString().split('T')[0];
+      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+      this.rep.from = start.toISOString().split('T')[0];
+    },
+
+    async loadReports() {
+      let data;
+      if (this.rep.tab === 'revenue') {
+        data = await this.api('GET', `/reports/revenue?from=${this.rep.from}&to=${this.rep.to}`);
+        this.rep.data = data;
+        this.$nextTick(() => {
+          if (data?.daily) this.drawDailyChart(data.daily);
+          if (data?.by_method) this.drawMethodChart(data.by_method);
+        });
+      } else if (this.rep.tab === 'customers') {
+        data = await this.api('GET', '/reports/customers');
+        this.rep.data = data;
+        this.$nextTick(() => { if (data?.by_status) this.drawStatusChart(data.by_status); });
+      } else if (this.rep.tab === 'expiring') {
+        data = await this.api('GET', `/reports/expiring?days=${this.rep.days}`);
+        this.rep.data = data;
+      }
+    },
+
+    drawDailyChart(data) {
+      const ctx = document.getElementById('dailyRevenueChart'); if (!ctx) return;
+      if (dailyChart) dailyChart.destroy();
+      dailyChart = new Chart(ctx, { type: 'line', data: { labels: data.map(d=>d.day), datasets: [{ data: data.map(d=>d.total), borderColor:'#00e5ff', backgroundColor:'rgba(0,229,255,.1)', fill:true, tension:.4 }] }, options: { responsive:true, plugins:{legend:{display:false}}, scales:{x:{grid:{color:'#1e2436'},ticks:{color:'#64748b'}},y:{grid:{color:'#1e2436'},ticks:{color:'#64748b'}}} } });
+    },
+
+    drawMethodChart(data) {
+      const ctx = document.getElementById('methodChart'); if (!ctx) return;
+      if (methodChart) methodChart.destroy();
+      methodChart = new Chart(ctx, { type: 'doughnut', data: { labels: data.map(d=>d.payment_method), datasets:[{data:data.map(d=>d.total),backgroundColor:['#00e5ff','#7c3aed','#f59e0b','#10b981','#ef4444','#3b82f6']}] }, options:{responsive:true,plugins:{legend:{labels:{color:'#e2e8f0'}}}} });
+    },
+
+    drawStatusChart(data) {
+      const ctx = document.getElementById('statusChart'); if (!ctx) return;
+      if (statusChart) statusChart.destroy();
+      const colors = {active:'#10b981',suspended:'#ef4444',expired:'#64748b',pending:'#f59e0b'};
+      statusChart = new Chart(ctx, { type: 'doughnut', data: { labels: data.map(d=>d.status), datasets:[{data:data.map(d=>d.count),backgroundColor:data.map(d=>colors[d.status]||'#7c3aed')}] }, options:{responsive:true,plugins:{legend:{labels:{color:'#e2e8f0'}}}} });
+    },
+
+    // ── CUSTOMER ACTIONS ──
+    openModal(m) { this.form = {}; this.modal = m; },
+    async viewCustomer(id) { window.open(`/api/customers/${id}`,'_blank'); },
+    editCustomer(c) { this.form = {...c}; this.modal = 'editCustomer'; },
+    async saveCustomer() {
+      const r = this.form.id
+        ? await this.api('PUT', `/customers/${this.form.id}`, this.form)
+        : await this.api('POST', '/customers', this.form);
+      if (r?.message || r?.id) { this.toast('Customer saved!'); this.modal=''; this.loadCustomers(); }
+      else this.toast(r?.error||'Error','error');
+    },
+    async deleteCustomer(id) {
+      if (!confirm('Delete this customer?')) return;
+      await this.api('DELETE', `/customers/${id}`);
+      this.toast('Deleted','info'); this.loadCustomers();
+    },
+
+    // ── PACKAGE ACTIONS ──
+    editPackage(p) { this.form = {...p}; this.modal = 'editPackage'; },
+    async savePackage() {
+      const r = this.form.id
+        ? await this.api('PUT', `/packages/${this.form.id}`, this.form)
+        : await this.api('POST', '/packages', this.form);
+      if (r?.message || r?.id) { this.toast('Package saved!'); this.modal=''; this.loadCommon(); }
+      else this.toast(r?.error||'Error','error');
+    },
+    async deletePackage(id) {
+      if (!confirm('Delete package?')) return;
+      await this.api('DELETE', `/packages/${id}`); this.toast('Deleted','info'); this.loadCommon();
+    },
+
+    // ── INVOICE ACTIONS ──
+    async saveInvoice() {
+      const r = await this.api('POST', '/invoices', this.form);
+      if (r?.id) { this.toast('Invoice created!'); this.modal=''; this.loadInvoices(); }
+      else this.toast(r?.error||'Error','error');
+    },
+    collectPayment(inv) { this.form = {...inv, amount: inv.due_amount, invoice_id: inv.id}; this.modal='collectPayment'; },
+    async savePayment() {
+      const r = await this.api('POST', '/payments', this.form);
+      if (r?.id) { this.toast('Payment recorded!'); this.modal=''; this.loadInvoices(); this.loadPayments(); }
+      else this.toast(r?.error||'Error','error');
+    },
+
+    // ── EXPENSE ACTIONS ──
+    async saveExpense() {
+      const r = await this.api('POST', '/expenses', this.form);
+      if (r?.id) { this.toast('Expense added!'); this.modal=''; this.loadExpenses(); }
+      else this.toast(r?.error||'Error','error');
+    },
+    async deleteExpense(id) {
+      if (!confirm('Delete?')) return;
+      await this.api('DELETE', `/expenses/${id}`); this.loadExpenses();
+    },
+
+    // ── TICKET ACTIONS ──
+    async saveTicket() {
+      const r = await this.api('POST', '/tickets', this.form);
+      if (r?.id) { this.toast('Ticket created!'); this.modal=''; this.loadTickets(); }
+    },
+    viewTicket(id) { alert('Ticket viewer - Coming in next update!'); },
+
+    // ── ZONE ACTIONS ──
+    editZone(z) { this.form = {...z}; this.modal = 'editZone'; },
+    async saveZone() {
+      const r = this.form.id
+        ? await this.api('PUT', `/zones/${this.form.id}`, this.form)
+        : await this.api('POST', '/zones', this.form);
+      if (r?.message || r?.id) { this.toast('Zone saved!'); this.modal=''; this.loadCommon(); }
+    },
+
+    // ── NAS ACTIONS ──
+    editNas(n) { this.form = {...n}; this.modal = 'editNas'; },
+    async saveNas() {
+      const r = this.form.id
+        ? await this.api('PUT', `/nas/${this.form.id}`, this.form)
+        : await this.api('POST', '/nas', this.form);
+      if (r?.message || r?.id) { this.toast('NAS saved!'); this.modal=''; this.loadCommon(); }
+    },
+
+    // ── DEVICE ACTIONS ──
+    editDevice(d) { this.form = {...d}; this.modal = 'editDevice'; },
+    async saveDevice() {
+      const r = this.form.id
+        ? await this.api('PUT', `/devices/${this.form.id}`, this.form)
+        : await this.api('POST', '/devices', this.form);
+      if (r?.message || r?.id) { this.toast('Device saved!'); this.modal=''; this.loadCommon(); }
+    },
+    async deleteDevice(id) {
+      if (!confirm('Delete device?')) return;
+      await this.api('DELETE', `/devices/${id}`); this.loadCommon();
+    },
+
+    // ── USER ACTIONS ──
+    editUser(u) { this.form = {...u, password:''}; this.modal = 'editUser'; },
+    async saveUser() {
+      const r = this.form.id
+        ? await this.api('PUT', `/users/${this.form.id}`, this.form)
+        : await this.api('POST', '/users', this.form);
+      if (r?.message || r?.id) { this.toast('Staff saved!'); this.modal=''; this.loadStaff(); }
+    },
+
+    async saveSettings() {
+      const r = await this.api('POST', '/settings', this.settings);
+      if (r?.message) this.toast('Settings saved!');
+    },
+
+    // ── HELPERS ──
+    fmt(n) { return Number(n||0).toLocaleString(); },
+    isExpiringSoon(d) { if (!d) return false; return (new Date(d)-new Date())/(86400000) <= 7; },
+    pageNums(total) {
+      const cur = this.page==='customers'?this.cus.page:this.inv.page;
+      const pages = [];
+      for (let i=Math.max(1,cur-2);i<=Math.min(total,cur+2);i++) pages.push(i);
+      return pages;
+    },
+    autoFillAmount() {
+      const p = this.packages.find(p => p.id == this.form.package_id);
+      if (p) this.form = {...this.form, amount: p.price};
+    },
+  };
+}
+</script>
+</body>
+</html>
